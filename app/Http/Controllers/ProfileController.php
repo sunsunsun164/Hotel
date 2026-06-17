@@ -11,18 +11,12 @@ class ProfileController extends Controller
     public function index()
     {
         $user = Auth::user();
-        
-        $bookings = $user->bookings()
-            ->with(['room.hotel'])
-            ->orderBy('created_at', 'desc')
-            ->get();
-        
-        $reviews = $user->reviews()
-            ->with('hotel')
-            ->orderBy('created_at', 'desc')
-            ->get();
-        
-        return view('profile.index', compact('user', 'bookings', 'reviews'));
+
+        return view('profile.index', [
+            'user' => $user,
+            'bookings' => $user->bookings()->with(['room.hotel'])->latest('created_at')->get(),
+            'reviews' => $user->reviews()->with('hotel')->latest('created_at')->get(),
+        ]);
     }
 
     public function edit()

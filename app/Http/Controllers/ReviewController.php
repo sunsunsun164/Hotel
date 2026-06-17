@@ -14,23 +14,16 @@ class ReviewController extends Controller
         if (!Auth::check()) {
             return redirect('/login')->with('error', 'Войдите чтобы оставить отзыв');
         }
-        
-        $hotel = Hotel::find($hotelId);
-        if (!$hotel) {
-            return redirect()->back()->with('error', 'Отель не найден');
-        }
-        
+
+        Hotel::find($hotelId) ?? abort(404, 'Отель не найден');
+
         $request->validate([
             'rating' => 'required|integer|min:1|max:5',
             'comment' => 'required|string|min:5|max:1000',
         ]);
 
-        $existingReview = Review::where('user_id', Auth::id())
-            ->where('hotel_id', $hotelId)
-            ->exists();
-        
-        if ($existingReview) {
-            return redirect()->back()->with('error', 'Вы уже оставляли отзыв на этот отель!');
+        if (Review::where('user_id', Auth::id())->where('hotel_id', $hotelId)->exists()) {
+            return back()->with('error', 'Вы уже оставляли отзыв на этот отель!');
         }
 
         Review::create([
@@ -73,13 +66,11 @@ class ReviewController extends Controller
     public function adminIndex()
     {
         $this->authorizeAdmin();
-        
-        $reviews = Review::with(['user', 'hotel'])
-            ->orderBy('is_approved', 'asc')
-            ->orderBy('created_at', 'desc')
-            ->paginate(20);
-        
-        return view('admin.reviews.index', compact('reviews'));
+
+        return view('admin.reviews.index', ['reviews' => Review::with(['user', 'hotel'])
+            ->orderBy('is_approved')
+            ->latest()
+            ->paginate(20)]);
     }
     
     public function approve($id)
@@ -101,12 +92,5 @@ class ReviewController extends Controller
         $review->delete();
         
         return redirect()->back()->with('success', 'Отзыв отклонён и удалён');
-    }
-    
-    private function authorizeAdmin()
-    {
-        if (!Auth::check() || !Auth::user()->is_admin) {
-            abort(403, 'Доступ запрещён');
-        }
     }
 }

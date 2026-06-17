@@ -25,16 +25,14 @@ class BookingController extends Controller
         return view('bookings.index', compact('bookings'));
     }
 
-    public function create($roomId)
+    public function create(Room $room)
     {
-        $room = Room::with('hotel')->findOrFail($roomId);
+        $room->load('hotel');
         return view('bookings.create', compact('room'));
     }
 
-    public function store(Request $request, $roomId)
-    {
-        $room = Room::findOrFail($roomId);
-        
+    public function store(Request $request, Room $room)
+    {     
         $request->validate([
             'check_in' => 'required|date|after_or_equal:today',
             'check_out' => 'required|date|after:check_in',
@@ -44,16 +42,11 @@ class BookingController extends Controller
         $checkIn = $request->check_in;
         $checkOut = $request->check_out;
         
-        $existingBooking = Booking::where('room_id', $roomId)
+        $existingBooking = Booking::query()
+            ->where('room_id', $room->id)
             ->where('status', 'confirmed')
-            ->where(function($query) use ($checkIn, $checkOut) {
-                $query->whereBetween('check_in', [$checkIn, $checkOut])
-                      ->orWhereBetween('check_out', [$checkIn, $checkOut])
-                      ->orWhere(function($q) use ($checkIn, $checkOut) {
-                          $q->where('check_in', '<=', $checkIn)
-                            ->where('check_out', '>=', $checkOut);
-                      });
-            })
+            ->where('check_in', '<=', $checkOut)
+            ->where('check_out', '>=', $checkIn)
             ->exists();
         
         if ($existingBooking) {
@@ -65,7 +58,7 @@ class BookingController extends Controller
 
         $booking = Booking::create([
             'user_id' => Auth::id(),
-            'room_id' => $roomId,
+            'room_id' => $room->id,
             'check_in' => $checkIn,
             'check_out' => $checkOut,
             'guests' => $request->guests,
@@ -80,13 +73,14 @@ class BookingController extends Controller
 
     public function cancel($id)
     {
-        $booking = Booking::where('id', $id)
-            ->where('user_id', Auth::id())
-            ->firstOrFail();
-        
-        $booking->status = 'cancelled';
-        $booking->save();
-        
+        $booking = Booking::where('id', $id)->firstOrFail();
+
+        if ($booking->user_id !== Auth::id()) {
+            abort(403, 'Заказ не принадлежит пользователю');
+        }
+
+        $booking->update(['status' => 'cancelled']);
+
         return redirect()->route('bookings.index')
             ->with('success', 'Бронирование отменено');
     }

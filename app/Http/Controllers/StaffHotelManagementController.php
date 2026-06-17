@@ -21,6 +21,7 @@ class StaffHotelManagementController extends Controller
 
         $hotel = $hotelQuery->findOrFail($id);
 
+
         return view('staff.hotels.edit', compact('hotel'));
     }
 

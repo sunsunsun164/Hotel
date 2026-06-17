@@ -10,46 +10,18 @@ class HotelController extends Controller
     
     public function index(Request $request)
     {
-        $query = Hotel::query();
-        
-        if ($request->filled('city')) {
-            $query->where('city', 'like', '%' . $request->city . '%');
-        }
-        
-        if ($request->filled('stars')) {
-            $query->where('stars', $request->stars);
-        }
-        
-        if ($request->filled('price_from')) {
-            $query->where('price_per_night', '>=', $request->price_from);
-        }
-        
-        if ($request->filled('price_to')) {
-            $query->where('price_per_night', '<=', $request->price_to);
-        }
-        
-        $sort = $request->get('sort', 'id');
-        $direction = $request->get('direction', 'desc');
-        
-        switch ($sort) {
-            case 'price_asc':
-                $query->orderBy('price_per_night', 'asc');
-                break;
-            case 'price_desc':
-                $query->orderBy('price_per_night', 'desc');
-                break;
-            case 'stars_desc':
-                $query->orderBy('stars', 'desc');
-                break;
-            case 'name_asc':
-                $query->orderBy('name', 'asc');
-                break;
-            default:
-                $query->orderBy('id', 'desc');
-                break;
-        }
-        
-        $hotels = $query->paginate(12)->withQueryString();
+        $hotels = Hotel::query()
+            ->when($request->filled('city'), fn($q) => $q->where('city', 'like', '%' . $request->city . '%'))
+            ->when($request->filled('stars'), fn($q) => $q->where('stars', $request->stars))
+            ->when($request->filled('price_from'), fn($q) => $q->where('price_per_night', '>=', $request->price_from))
+            ->when($request->filled('price_to'), fn($q) => $q->where('price_per_night', '<=', $request->price_to))
+            ->when($request->get('sort') === 'price_asc', fn($q) => $q->orderBy('price_per_night', 'asc'))
+            ->when($request->get('sort') === 'price_desc', fn($q) => $q->orderBy('price_per_night', 'desc'))
+            ->when($request->get('sort') === 'stars_desc', fn($q) => $q->orderBy('stars', 'desc'))
+            ->when($request->get('sort') === 'name_asc', fn($q) => $q->orderBy('name', 'asc'))
+            ->when($request->get('sort', 'id') === 'id', fn($q) => $q->orderBy('id', 'desc'))
+            ->paginate(12)
+            ->withQueryString();
         
         $cities = Hotel::select('city')->distinct()->pluck('city');
         

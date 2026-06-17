@@ -9,4 +9,11 @@ use Illuminate\Routing\Controller as BaseController;
 class Controller extends BaseController
 {
     use AuthorizesRequests, ValidatesRequests;
+
+    protected function authorizeAdmin(): void
+    {
+        if (!auth()->check() || !auth()->user()->is_admin) {
+            abort(403, 'Доступ запрещён');
+        }
+    }
 }

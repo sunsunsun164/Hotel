@@ -4,6 +4,7 @@ use App\Http\Controllers\HotelController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\AdminHotelController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HotelController::class, 'index'])->name('home');
@@ -42,13 +43,31 @@ Route::middleware(['auth'])->group(function () {
     });
 });
 
-Route::middleware(['auth'])->prefix('admin')->group(function () {
-    Route::get('/reviews', [App\Http\Controllers\ReviewController::class, 'adminIndex'])->name('admin.reviews.index');
-    Route::put('/reviews/{id}/approve', [App\Http\Controllers\ReviewController::class, 'approve'])->name('admin.reviews.approve');
-    Route::delete('/reviews/{id}/reject', [App\Http\Controllers\ReviewController::class, 'reject'])->name('admin.reviews.reject');
+Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
+    Route::prefix('reviews')->name('reviews.')->group(function () {
+        Route::get('/', [ReviewController::class, 'adminIndex'])
+            ->can('view', Review::class)
+            ->name('index');
 
-    Route::get('/hotels/create', [App\Http\Controllers\AdminHotelController::class, 'create'])->name('admin.hotels.create');
-    Route::post('/hotels', [App\Http\Controllers\AdminHotelController::class, 'store'])->name('admin.hotels.store');
+        Route::prefix('{review}')->group(function () {
+            Route::put('/', [ReviewController::class, 'approve'])
+                ->can('approve', 'review')
+                ->name('approve');
 
-    Route::delete('/hotels/{hotel}', [App\Http\Controllers\AdminHotelsDeleteController::class, 'destroy'])->name('admin.hotels.destroy');
+            Route::delete('/', [ReviewController::class, 'reject'])
+                ->can('reject', 'review')
+                ->name('reject');
+        });
+    });
+
+    Route::prefix('hotels')->name('hotels.')->group(function () {
+        Route::get('create', [AdminHotelController::class, 'create'])
+            ->name('create');
+        
+        Route::put('/', [AdminHotelController::class, 'store'])
+            ->name('store');
+
+        Route::delete('{hotel}', [AdminHotelsDeleteController::class, 'destroy'])
+            ->name('destroy');
+    });
 });

@@ -65,32 +65,31 @@ class ReviewController extends Controller
     
     public function adminIndex()
     {
-        $this->authorizeAdmin();
-
-        return view('admin.reviews.index', ['reviews' => Review::with(['user', 'hotel'])
+        $reviews = Review::with(['user', 'hotel'])
             ->orderBy('is_approved')
             ->latest()
-            ->paginate(20)]);
+            ->paginate(20);
+
+        return view('admin.reviews.index', compact('reviews'));
     }
     
-    public function approve($id)
+    public function approve(Review $review)
     {
-        $this->authorizeAdmin();
-        
-        $review = Review::findOrFail($id);
-        $review->is_approved = true;
-        $review->save();
-        
-        return redirect()->back()->with('success', 'Отзыв одобрен и опубликован');
+        $review->update([
+            'is_approved' => true
+        ]);
+
+        return redirect()
+            ->back()
+            ->with('success', 'Отзыв одобрен и опубликован');
     }
     
-    public function reject($id)
+    public function reject(Review $review)
     {
-        $this->authorizeAdmin();
-        
-        $review = Review::findOrFail($id);
         $review->delete();
-        
-        return redirect()->back()->with('success', 'Отзыв отклонён и удалён');
+
+        return redirect()
+            ->back()
+            ->with('success', 'Отзыв отклонён и удалён');
     }
 }

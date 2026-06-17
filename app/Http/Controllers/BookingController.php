@@ -7,6 +7,7 @@ use App\Models\Booking;
 use App\Models\Room;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use App\Http\Policies;
 
 class BookingController extends Controller
 {
@@ -71,14 +72,9 @@ class BookingController extends Controller
             ->with('success', 'Бронирование успешно создано!');
     }
 
+    #[Authorize('update', 'post')]
     public function cancel($id)
     {
-        $booking = Booking::where('id', $id)->firstOrFail();
-
-        if ($booking->user_id !== Auth::id()) {
-            abort(403, 'Заказ не принадлежит пользователю');
-        }
-
         $booking->update(['status' => 'cancelled']);
 
         return redirect()->route('bookings.index')
